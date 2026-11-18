@@ -206,12 +206,12 @@ impl IoStoreWriter {
 
 /// AES-256-ECB over `data` zero-padded to a multiple of 16 bytes, written to `out`.
 fn encrypt_padded(key: &AesKey, data: &[u8], out: &mut Vec<u8>) {
-    use aes::cipher::BlockEncrypt;
+    use aes::cipher::BlockCipherEncrypt;
     out.clear();
     out.extend_from_slice(data);
     out.resize(align_usize(data.len(), 16), 0);
     for block in out.chunks_mut(16) {
-        key.0.encrypt_block(block.into());
+        key.0.encrypt_block(crate::aes_block(block));
     }
 }
 
@@ -321,7 +321,7 @@ mod test {
 
     #[test]
     fn encrypted_blocks_are_padded_and_record_the_unpadded_size() -> Result<()> {
-        use aes::cipher::BlockDecrypt;
+        use aes::cipher::BlockCipherDecrypt;
         let options = IoStoreWriterOptions {
             encryption_key: Some(TEST_KEY.parse()?),
             ..uncompressed()
@@ -333,7 +333,7 @@ mod test {
         let mut cas = fs::read(toc_path.with_extension("ucas"))?;
         assert_eq!(cas.len(), 16, "5 bytes padded to one AES block");
         let key: AesKey = TEST_KEY.parse()?;
-        key.0.decrypt_block(cas.as_mut_slice().into());
+        key.0.decrypt_block(crate::aes_block(cas.as_mut_slice()));
         assert_eq!(cas, [b"hello".as_slice(), &[0; 11]].concat());
 
         let toc = read_toc(&toc_path, Some(TEST_KEY))?;
@@ -344,7 +344,7 @@ mod test {
 
     #[test]
     fn only_a_plaintext_index_is_read_without_decrypting() -> Result<()> {
-        use aes::cipher::BlockEncrypt;
+        use aes::cipher::BlockCipherEncrypt;
         let mut index = crate::FIoDirectoryIndexResource::default();
         index.mount_point = MOUNT_POINT.into();
         index.add_file(UEPath::new("dir/a.bin"), 0);
@@ -355,7 +355,7 @@ mod test {
         let key: AesKey = TEST_KEY.parse()?;
         let mut encrypted = plain.clone();
         encrypted.resize(align_usize(plain.len(), 16), 0);
-        encrypted.chunks_mut(16).for_each(|block| key.0.encrypt_block(block.into()));
+        encrypted.chunks_mut(16).for_each(|block| key.0.encrypt_block(crate::aes_block(block)));
         assert!(!crate::looks_like_plaintext_index(&encrypted));
 
         // 10 chars "../../../" + NUL

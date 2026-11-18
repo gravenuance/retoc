@@ -195,6 +195,10 @@ impl AesKey {
         &self.0
     }
 }
+/// Views a 16-byte chunk as an AES block.
+pub(crate) fn aes_block(chunk: &mut [u8]) -> &mut aes::Block {
+    chunk.try_into().expect("callers pass whole 16-byte AES blocks")
+}
 impl std::str::FromStr for AesKey {
     type Err = anyhow::Error;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
@@ -349,7 +353,7 @@ fn read_directory_index<R: Read>(stream: &mut R, header: &FIoStoreTocHeader, con
     }
 
     if header.container_flags.contains(EIoContainerFlags::Encrypted) {
-        use aes::cipher::BlockDecrypt;
+        use aes::cipher::BlockCipherDecrypt;
 
         // retoc-rivals --obfuscate sets Encrypted but writes the index in plaintext. Checked before parsing, since the
         // parser trusts its length fields and decrypted plaintext would hand it random ones.
@@ -360,7 +364,7 @@ fn read_directory_index<R: Read>(stream: &mut R, header: &FIoStoreTocHeader, con
         let key = config.aes_keys.get(&header.encryption_key_guid).context("missing encryption key")?;
         anyhow::ensure!(buf.len().is_multiple_of(16), "encrypted directory index is not AES-block-aligned ({} bytes)", buf.len());
         for block in buf.chunks_mut(16) {
-            key.0.decrypt_block(block.into());
+            key.0.decrypt_block(aes_block(block));
         }
     }
 
@@ -688,7 +692,7 @@ impl Toc {
             None
         };
 
-        use aes::cipher::BlockDecrypt;
+        use aes::cipher::BlockCipherDecrypt;
 
         let mut max_buffer = 0;
         for b in blocks {
@@ -714,7 +718,7 @@ impl Toc {
                         let out = &mut out[..align_usize(uncompressed_size, 16)];
                         cas_stream.read_exact(out)?;
                         for block in out.chunks_mut(16) {
-                            key.0.decrypt_block(block.into());
+                            key.0.decrypt_block(aes_block(block));
                         }
                     } else {
                         cas_stream.read_exact(&mut out[..uncompressed_size])?;
@@ -726,7 +730,7 @@ impl Toc {
                         cas_stream.read_exact(tmp)?;
 
                         for block in tmp.chunks_mut(16) {
-                            key.0.decrypt_block(block.into());
+                            key.0.decrypt_block(aes_block(block));
                         }
                         &tmp[..compressed_size]
                     } else {

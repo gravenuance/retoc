@@ -10,7 +10,7 @@ repository = "https://github.com/trumank/retoc"
 license = "MIT"
 
 [workspace.dependencies]
-aes = "0.8.4"
+aes = "0.9.4"
 anyhow = "1.0.100"
 base64 = "0.23.1"
 bitflags = "2.10.0"
