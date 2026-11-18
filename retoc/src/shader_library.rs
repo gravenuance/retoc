@@ -493,8 +493,8 @@ fn layout_write_shader_code(shader_library: &IoStoreShaderCodeArchive, compress_
         Write { shader_index: usize, data: std::borrow::Cow<'a, [u8]>, unique: bool },
     }
 
-    pariter::scope(|s| -> anyhow::Result<()> {
-        s.spawn(|_| -> anyhow::Result<()> {
+    std::thread::scope(|s| -> anyhow::Result<()> {
+        s.spawn(|| -> anyhow::Result<()> {
             // Write shaders that are considered "Shared" first, e.g. shaders have been seen in multiple shader maps
             for (shader_index, ref_count) in shader_reference_count.iter().enumerate() {
                 if *ref_count > 1 {
@@ -592,8 +592,7 @@ fn layout_write_shader_code(shader_library: &IoStoreShaderCodeArchive, compress_
             })?;
 
         Ok(())
-    })
-    .unwrap()?;
+    })?;
 
     // Make sure that all shaders have been written into the file
     if let Some(missing_index) = shader_file_regions.iter().position(|s| s.0 < 0) {

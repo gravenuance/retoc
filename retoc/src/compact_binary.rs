@@ -80,7 +80,7 @@ impl ECbFieldTypeFlags {
 }
 
 #[derive(Debug, Clone, Serialize)]
-struct Field {
+pub struct Field {
     #[serde(skip_serializing_if = "Option::is_none")]
     name: Option<String>,
     #[serde(flatten)]

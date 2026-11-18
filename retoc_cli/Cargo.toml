@@ -4,7 +4,6 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 repository.workspace = true
-homepage.workspace = true
 license.workspace = true
 
 [[bin]]
@@ -20,7 +19,6 @@ clap.workspace = true
 fs-err.workspace = true
 hex.workspace = true
 indicatif.workspace = true
-itertools.workspace = true
 jmap.workspace = true
 rayon.workspace = true
 repak.workspace = true
