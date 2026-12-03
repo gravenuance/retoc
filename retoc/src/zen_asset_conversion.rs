@@ -1430,7 +1430,9 @@ mod test {
 
         // UE5_7 Tests
         let eng5_7 = EngineVersion::UE5_7;
-        let ue5_7 = (eng5_7.toc_version(), eng5_7.container_header_version(), eng5_7.package_file_version());
+        // The fixtures are unversioned 5.6 packages, so they are read at 5.6's package version: at 5.7's,
+        // the summary reader expects the ImportTypeHierarchies fields 5.6 packages don't have.
+        let ue5_7 = (eng5_7.toc_version(), eng5_7.container_header_version(), eng5_6.package_file_version());
 
         // Using 5.6 Tests for 5.7 (idential IoStore serialization)
         run_test("tests/UE5.6/T_Quinn_01_D", ue5_7, None)?;
